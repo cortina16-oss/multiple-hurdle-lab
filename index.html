@@ -1,0 +1,444 @@
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Multiple-Hurdle Selection Simulator</title>
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single working column; controls panel, two hurdle panels (chart + table), then the scenario comparison. */
+:root{
+  --bg:#f6f7f9; --panel:#ffffff; --ink:#18202b; --muted:#5b6574; --line:#dde1e7; --line-strong:#b9c0cb;
+  --accent:#2b5c8a; --accent-soft:#e3ecf5;
+  --male:#2f6fb0; --female:#c27a12;
+  --font-display:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --font-body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12161c; --panel:#1a2029; --ink:#e7ebf0; --muted:#9aa4b2; --line:#2b333f; --line-strong:#434d5b;
+  --accent:#8fb6de; --accent-soft:#223244; --male:#6fa8e6; --female:#e3a94a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12161c; --panel:#1a2029; --ink:#e7ebf0; --muted:#9aa4b2; --line:#2b333f; --line-strong:#434d5b;
+  --accent:#8fb6de; --accent-soft:#223244; --male:#6fa8e6; --female:#e3a94a; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5;margin:0}
+.wrap{max-width:860px;margin:0 auto;padding-inline:16px;padding-block:28px 48px;display:flex;flex-direction:column;gap:20px}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(26px,4.4vw,34px);line-height:1.15;margin:0;text-wrap:balance}
+h2{font-family:var(--font-display);font-weight:600;font-size:20px;margin:0;text-wrap:balance}
+.lede{color:var(--muted);max-width:65ch;margin:6px 0 0}
+.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 20px}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.flabel{font-size:13px;color:var(--muted);font-weight:500}
+.rowv{display:flex;align-items:center;gap:10px}
+.rowv input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
+.val{font-family:var(--font-mono);font-size:13px;min-width:4.5ch;text-align:right;font-variant-numeric:tabular-nums}
+input[type=number]{font:inherit;font-family:var(--font-mono);font-size:14px;width:100%;padding:7px 9px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg);color:var(--ink)}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:8px;overflow:hidden;width:100%}
+.seg button{flex:1;font:inherit;font-size:13px;padding:8px 10px;background:transparent;border:0;color:var(--muted);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line-strong)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.pred{border-top:1px solid var(--line);padding-top:12px}
+.pred h3{margin:0 0 8px;font-size:14px;font-weight:600}
+.warn{color:#b3261e;font-size:13px}
+.hhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.sub{font-size:13px;color:var(--muted)}
+canvas{width:100%;height:220px;display:block}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-size:12px;font-weight:500;color:var(--muted)}
+td{font-family:var(--font-mono);font-size:13px}
+td:first-child{font-family:var(--font-body);font-size:14px}
+tr.tot td{font-weight:600}
+.ht td:nth-child(4),.ht td:nth-child(5){text-align:center}
+th.cw{text-align:center;white-space:normal;min-width:14ch;max-width:22ch}
+.stack{display:flex;flex-direction:column;gap:14px}
+[hidden]{display:none!important}
+.frac{display:inline-grid;grid-template-columns:max-content;line-height:1.3;white-space:nowrap}
+.frac>span{display:block;text-align:center}
+.frac>span+span{border-top:1px solid currentColor;padding-top:2px;margin-top:2px}
+.pred .grid{align-items:end}
+.opt{border-top:1px solid var(--line);padding-top:12px}
+.opt summary{cursor:pointer;font-size:14px;font-weight:600;color:var(--accent)}
+.opt summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{font:inherit;font-size:13px;padding:7px 14px;border:1px solid var(--line-strong);border-radius:6px;background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+select{font:inherit;font-size:14px;width:100%;padding:7px 9px;border:1px solid var(--line-strong);border-radius:6px;background:var(--bg);color:var(--ink)}
+select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+tr.cur td{background:var(--accent-soft)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:8px;vertical-align:baseline}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted)}
+.notes{font-size:13px;color:var(--muted);max-width:70ch;margin:0;padding-left:18px}
+.notes li+li{margin-top:4px}
+.small{font-size:12px;color:var(--muted)}
+.n{font-family:var(--font-mono)}
+</style>
+</head><body>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Personnel selection</div>
+    <h1>Multiple-Hurdle Selection Simulator</h1>
+    <p class="lede">Two groups with equal means but unequal variance pass through two or three hurdles, each on a different predictor. See how many from each group survive and the expected job performance of those hired.</p>
+    <p class="lede">You decide whether the first hurdle is the strict one or the lenient one, what percentage of candidates survive each hurdle, how strongly each predicts performance (based either on your own data or on published research involving similar sorts of jobs), amount of GMV, and number of applicants from each group.</p>
+  </header>
+
+  <section class="panel" aria-labelledby="setH">
+    <div class="hhead"><h2 id="setH">Characteristics of Hurdles and Predictors</h2><button id="reset" class="btn" type="button">Reset to defaults</button></div>
+    <div class="grid" style="grid-template-columns:minmax(0,1fr)">
+      <div class="field" style="max-width:480px"><span class="flabel">Number of hurdles</span>
+        <div class="seg" role="group" aria-label="Number of hurdles">
+          <button id="h2b" aria-pressed="true">2 hurdles</button><button id="h3b" aria-pressed="false">3 hurdles</button>
+        </div></div>
+    </div>
+
+    <div id="two" class="stack">
+      <div class="grid" style="grid-template-columns:minmax(0,1fr)">
+        <div class="field" style="max-width:480px"><span class="flabel">Hurdle sequence</span>
+          <div class="seg" role="group" aria-label="Hurdle sequence">
+            <button id="seqS" aria-pressed="true">Strict first</button><button id="seqL" aria-pressed="false">Lenient first</button>
+          </div></div>
+      </div>
+      <div class="grid" style="grid-template-columns:minmax(0,1fr)">
+        <div class="field" style="max-width:480px"><span class="flabel">Strict hurdle uses</span>
+          <div class="seg" role="group" aria-label="Predictor at strict hurdle">
+            <button id="stA" aria-pressed="true">Predictor A</button><button id="stB" aria-pressed="false">Predictor B</button>
+          </div></div>
+      </div>
+      <p class="sub" style="margin:0;max-width:75ch">The percentages that you choose below depend on how many positions that you have to fill relative to the number of applicants. With lots of applicants for few positions, you have a small &ldquo;selection ratio&rdquo; and can use at least 1 strict hurdle. With a large selection ratio, you can&rsquo;t afford strict hurdles. If you play with the sliders and then check the total number of hires below, you will see what we mean.</p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+        <div class="field"><label for="ps">Strict hurdle keeps top</label>
+          <div class="rowv"><input id="ps" type="range" min="1" max="49" step="1" value="10"><span class="val" id="psv"></span></div></div>
+        <div class="field"><label for="pl">Lenient hurdle keeps top</label>
+          <div class="rowv"><input id="pl" type="range" min="50" max="99" step="1" value="90"><span class="val" id="plv"></span></div></div>
+      </div>
+    </div>
+
+    <div id="three" class="stack" hidden>
+      <div class="grid" style="grid-template-columns:minmax(0,1fr)">
+        <div class="field" style="max-width:480px"><label for="ord">Predictor used at hurdles 1 → 2 → 3</label>
+          <select id="ord">
+            <option value="A,B,C">A → B → C</option><option value="A,C,B">A → C → B</option>
+            <option value="B,A,C">B → A → C</option><option value="B,C,A">B → C → A</option>
+            <option value="C,A,B">C → A → B</option><option value="C,B,A" selected>C → B → A</option>
+          </select></div>
+      </div>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">
+        <div class="field"><label for="k1">Hurdle 1 keeps top</label>
+          <div class="rowv"><input id="k1" type="range" min="1" max="99" step="1" value="90"><span class="val" id="k1v"></span></div></div>
+        <div class="field"><label for="k2">Hurdle 2 keeps top</label>
+          <div class="rowv"><input id="k2" type="range" min="1" max="99" step="1" value="50"><span class="val" id="k2v"></span></div></div>
+        <div class="field"><label for="k3">Hurdle 3 keeps top</label>
+          <div class="rowv"><input id="k3" type="range" min="1" max="99" step="1" value="25"><span class="val" id="k3v"></span></div></div>
+      </div>
+    </div>
+
+    <div class="grid pred">
+      <div>
+        <h3>Predictor A</h3>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+          <div class="field"><label for="rA">Validity (corr with performance)</label><input id="rA" type="number" min="0" max="0.99" step="0.05" value="0.3"></div>
+          <div class="field"><label for="vA"><span class="frac"><span>Male variance</span><span>Female variance</span></span></label><input id="vA" type="number" min="0.25" max="4" step="0.05" value="1.4"></div>
+        </div>
+      </div>
+      <div>
+        <h3>Predictor B</h3>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+          <div class="field"><label for="rB">Validity (corr with performance)</label><input id="rB" type="number" min="0" max="0.99" step="0.05" value="0.5"></div>
+          <div class="field"><label for="vB"><span class="frac"><span>Male variance</span><span>Female variance</span></span></label><input id="vB" type="number" min="0.25" max="4" step="0.05" value="1.05"></div>
+        </div>
+      </div>
+      <div id="predC" hidden>
+        <h3>Predictor C</h3>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(130px,1fr))">
+          <div class="field"><label for="rC">Validity (corr with performance)</label><input id="rC" type="number" min="0" max="0.99" step="0.05" value="0.2"></div>
+          <div class="field"><label for="vC"><span class="frac"><span>Male variance</span><span>Female variance</span></span></label><input id="vC" type="number" min="0.25" max="4" step="0.05" value="1.1"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid pred">
+      <div class="field"><label for="rAB">Correlation between Predictors A and B</label><input id="rAB" type="number" min="-0.95" max="0.95" step="0.05" value="0"></div>
+      <div class="field" id="fAC" hidden><label for="rAC">Correlation between Predictors A and C</label><input id="rAC" type="number" min="-0.95" max="0.95" step="0.05" value="0"></div>
+      <div class="field" id="fBC" hidden><label for="rBC">Correlation between Predictors B and C</label><input id="rBC" type="number" min="-0.95" max="0.95" step="0.05" value="0"></div>
+    </div>
+
+    <div class="grid pred">
+      <div class="field"><label for="nM">Male applicants</label><input id="nM" type="number" min="10" step="10" value="1000"></div>
+      <div class="field"><label for="nF">Female applicants</label><input id="nF" type="number" min="10" step="10" value="1000"></div>
+    </div>
+    <details class="opt">
+      <summary>Optional: report performance on your own scale</summary>
+      <div class="stack" style="padding-top:10px">
+        <p class="sub" style="margin:0;max-width:75ch">Expected performance is always computed in standard deviation (SD) units: how far those hired are expected to perform above the average applicant. The page also converts it to a performance scale, which by default has a mean of 4 and an SD of 1, like a 7-point rating. Change these values if you want results on a measure you actually use, for example supervisor ratings or sales figures, using that measure&rsquo;s mean and SD among applicants (or among a comparable group of past hires). They change only the units of the performance-scale numbers in the comparison table and notes. They do not change who is hired, the cutoffs, or any result shown in SD units.</p>
+        <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))">
+          <div class="field"><label for="pm">Performance mean</label><input id="pm" type="number" step="0.1" value="4"></div>
+          <div class="field"><label for="psd">Performance SD</label><input id="psd" type="number" min="0.01" step="0.1" value="1"></div>
+        </div>
+      </div>
+    </details>
+    <div class="warn" id="warn" hidden></div>
+  </section>
+
+  <div id="results" class="stack" style="gap:20px">
+  <section class="panel" id="P1" aria-labelledby="hT1">
+    <div class="hhead"><h2 id="hT1">Hurdle 1</h2><div class="legend"><span><span class="sw" style="background:var(--male)"></span>Males</span><span><span class="sw" style="background:var(--female)"></span>Females</span></div></div>
+    <div class="sub" id="hS1"></div>
+    <canvas id="c1" role="img" aria-label="Distributions of males and females on the hurdle 1 predictor with the cutoff marked"></canvas>
+    <div class="tw"><table class="ht"><thead><tr><th>Group</th><th id="hN1">Applicants</th><th id="hP1">Pass</th><th id="hZ1" class="cw">Mean score on Predictor A in standard deviation units</th><th id="hE1" class="cw">Expected performance of those who pass (SD)</th></tr></thead><tbody id="t1"></tbody></table></div>
+    <div class="small" id="n1"></div>
+  </section>
+
+  <section class="panel" id="P2" aria-labelledby="hT2">
+    <div class="hhead"><h2 id="hT2">Hurdle 2</h2><div class="legend"><span><span class="sw" style="background:var(--male)"></span>Males</span><span><span class="sw" style="background:var(--female)"></span>Females</span></div></div>
+    <div class="sub" id="hS2"></div>
+    <canvas id="c2" role="img" aria-label="Distributions of hurdle 1 survivors on the hurdle 2 predictor with the cutoff marked"></canvas>
+    <div class="tw"><table class="ht"><thead><tr><th>Group</th><th id="hN2">Survivors</th><th id="hP2">Hired</th><th id="hZ2" class="cw">Mean score on Predictor B in standard deviation units</th><th id="hE2" class="cw">Expected performance of those hired (SD)</th></tr></thead><tbody id="t2"></tbody></table></div>
+    <div class="small" id="n2"></div>
+  </section>
+
+  <section class="panel" id="P3" aria-labelledby="hT3" hidden>
+    <div class="hhead"><h2 id="hT3">Hurdle 3</h2><div class="legend"><span><span class="sw" style="background:var(--male)"></span>Males</span><span><span class="sw" style="background:var(--female)"></span>Females</span></div></div>
+    <div class="sub" id="hS3"></div>
+    <canvas id="c3" role="img" aria-label="Distributions of hurdle 2 survivors on the hurdle 3 predictor with the cutoff marked"></canvas>
+    <div class="tw"><table class="ht"><thead><tr><th>Group</th><th id="hN3">Survivors</th><th id="hP3">Hired</th><th id="hZ3" class="cw">Mean score on Predictor C in standard deviation units</th><th id="hE3" class="cw">Expected performance of those hired (SD)</th></tr></thead><tbody id="t3"></tbody></table></div>
+    <div class="small" id="n3"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="cmpT">
+    <h2 id="cmpT">Expected job performance of those hired</h2>
+    <div class="sub" id="cmpS"></div>
+    <div class="tw"><table><thead><tr><th>Setup</th><th>Males</th><th>Females</th><th>All hired</th></tr></thead><tbody id="cmpB"></tbody></table></div>
+    <div class="small" id="cmpN">Number hired in parentheses. The highlighted row is the setup shown above.<span id="cmpX"> Notice the first row. Here we apply a strict cutoff at hurdle 1 to the predictor that has more GMV but a smaller correlation with performance. The result is more males AND lower expected performance than, say, the second row.</span></div>
+  </section>
+
+  <p class="lede" style="margin:0;max-width:70ch;color:var(--ink)">Now let&rsquo;s compare these results from a multiple hurdle model to the results from a corresponding compensatory model in which applicants are hired based on their scores on the optimally weighted combination of the predictors.</p>
+
+  <section class="panel" id="PC" aria-labelledby="hTC">
+    <div class="hhead"><h2 id="hTC">Compensatory model</h2><div class="legend"><span><span class="sw" style="background:var(--male)"></span>Males</span><span><span class="sw" style="background:var(--female)"></span>Females</span></div></div>
+    <div class="sub" id="hSC"></div>
+    <canvas id="cC" role="img" aria-label="Distributions of males and females on the optimally weighted combination of predictors with the cutoff marked"></canvas>
+    <div class="tw"><table class="ht"><thead><tr><th>Group</th><th>Applicants</th><th>Hired</th><th class="cw">Mean score on the weighted combination in standard deviation units</th><th class="cw">Expected performance of those hired (SD)</th></tr></thead><tbody id="tC"></tbody></table></div>
+    <p id="nCcmp" style="margin:0;font-size:15px;line-height:1.5;color:var(--ink);max-width:75ch"></p>
+    <div class="small" id="nC"></div>
+    <div class="small" id="nC2"></div>
+  </section>
+  </div>
+
+  <section class="panel" aria-label="Assumptions">
+    <h2>Assumptions</h2>
+    <ul class="notes">
+      <li>On each predictor, males and females are normally distributed with mean 0. Female variance is 1; male variance is the ratio you set. Each ratio belongs to its predictor and moves with it when you change which predictor is used at each hurdle.</li>
+      <li>Validities, the correlations between predictors, and z scores all refer to the full applicant pool. Within each sex, the predictors correlate by the amount that produces the applicant-pool correlations you set.</li>
+      <li>Expected performance uses the standardized regression weights (β) implied by the validities and the correlations between predictors. The same regression holds for both sexes.</li>
+      <li>Each later hurdle rescores the people who survived the earlier hurdles on a different predictor. When the predictors are correlated, passing earlier hurdles already shifts survivors' scores on later predictors; the charts, cutoffs and counts include that shift.</li>
+      <li>Each cutoff is the value that passes exactly the chosen share of the people at that hurdle. Results are expected values, not a random draw.</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+(function(){
+/*CORE*/
+function erfc(x){var z=Math.abs(x),t=1/(1+0.5*z),r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return x>=0?r:2-r}
+function sf(x){return 0.5*erfc(x/Math.SQRT2)}
+var SQ2PI=Math.sqrt(2*Math.PI);
+function phi(x){return Math.exp(-x*x/2)/SQ2PI}
+function simpson(f,lo,hi,n){if(lo>=hi)return 0;var h=(hi-lo)/n,s=f(lo)+f(hi);for(var i=1;i<n;i++)s+=(i%2?4:2)*f(lo+i*h);return s*h/3}
+function bvn(a,b,r,n){
+  if(Math.abs(r)<1e-9)return sf(a)*sf(b);
+  var k=Math.sqrt(Math.max(1e-12,1-r*r));
+  return simpson(function(u){return phi(u)*sf((b-r*u)/k)},Math.max(a,-9),9,n||240)}
+function pAbove(b,C){
+  var m=b.length;
+  if(m===0)return 1;if(m===1)return sf(b[0]);if(m===2)return bvn(b[0],b[1],C[0][1]);
+  var k1=Math.sqrt(Math.max(1e-12,1-C[0][1]*C[0][1])),k2=Math.sqrt(Math.max(1e-12,1-C[0][2]*C[0][2]));
+  var r=Math.max(-0.9999,Math.min(0.9999,(C[1][2]-C[0][1]*C[0][2])/(k1*k2)));
+  return simpson(function(u){return phi(u)*bvn((b[1]-C[0][1]*u)/k1,(b[2]-C[0][2]*u)/k2,r,80)},Math.max(b[0],-9),9,80)}
+function condAbove(R,j,x,ids,b){
+  var m=ids.length;if(m===0)return 1;
+  var bb=[],sd=[],C=[],p,q;
+  for(p=0;p<m;p++){var i=ids[p];sd.push(Math.sqrt(Math.max(1e-12,1-R[j][i]*R[j][i])));bb.push((b[p]-R[j][i]*x)/sd[p])}
+  for(p=0;p<m;p++){C.push([]);for(q=0;q<m;q++)C[p].push(p===q?1:(R[ids[p]][ids[q]]-R[j][ids[p]]*R[j][ids[q]])/(sd[p]*sd[q]))}
+  return pAbove(bb,C)}
+function sub(R,ids){return ids.map(function(i){return ids.map(function(j){return R[i][j]})})}
+function trunc(R,ids,b,nv){
+  var L=pAbove(b,sub(R,ids)),E=[],terms=[];
+  for(var p=0;p<ids.length;p++){var rest=[],rb=[];for(var q=0;q<ids.length;q++)if(q!==p){rest.push(ids[q]);rb.push(b[q])}
+    terms.push(phi(b[p])*condAbove(R,ids[p],b[p],rest,rb))}
+  for(var i=0;i<nv;i++){var s=0;for(p=0;p<ids.length;p++)s+=R[i][ids[p]]*terms[p];E.push(L>1e-300?s/L:0)}
+  return{L:L,E:E}}
+function det(M){var n=M.length;if(n===1)return M[0][0];if(n===2)return M[0][0]*M[1][1]-M[0][1]*M[1][0];
+  return M[0][0]*(M[1][1]*M[2][2]-M[1][2]*M[2][1])-M[0][1]*(M[1][0]*M[2][2]-M[1][2]*M[2][0])+M[0][2]*(M[1][0]*M[2][1]-M[1][1]*M[2][0])}
+function solve(M,v){var n=v.length,A=M.map(function(r,i){return r.slice().concat([v[i]])});
+  for(var c=0;c<n;c++){var piv=c;for(var r=c+1;r<n;r++)if(Math.abs(A[r][c])>Math.abs(A[piv][c]))piv=r;var t=A[c];A[c]=A[piv];A[piv]=t;
+    for(r=0;r<n;r++)if(r!==c){var f=A[r][c]/A[c][c];for(var k=c;k<=n;k++)A[r][k]-=f*A[c][k]}}
+  return A.map(function(r,i){return r[n]/r[i]})}
+function model(P){
+  var vars=P.three?['A','B','C']:['A','B'],nv=vars.length;
+  var R=P.three?[[1,P.rAB,P.rAC],[P.rAB,1,P.rBC],[P.rAC,P.rBC,1]]:[[1,P.rAB],[P.rAB,1]];
+  var r=vars.map(function(v){return P['r'+v]});
+  var wM=P.nM/(P.nM+P.nF),wF=1-wM,V=vars.map(function(v){return P['v'+v]}),s=V.map(Math.sqrt),d=V.map(function(v){return Math.sqrt(wM*v+wF)});
+  var Rw=R.map(function(row,i){return row.map(function(x,j){return i===j?1:x*d[i]*d[j]/(wM*s[i]*s[j]+wF)})});
+  var err='';
+  if(det(R)<=1e-6||(nv===3&&1-P.rAB*P.rAB<=1e-6))err='The correlations between the predictors are not mutually consistent. Change one of them.';
+  else if(det(Rw)<=1e-6)err='These predictor correlations cannot hold within each sex given the variance ratios. Change a correlation or a variance ratio.';
+  var beta=err?r.map(function(){return 0}):solve(R,r),R2=0;for(var i=0;i<nv;i++)R2+=beta[i]*r[i];
+  if(!err&&R2>1)err='These validities cannot all hold with these correlations between the predictors (R² would exceed 1). Change one of the values.';
+  return{vars:vars,nv:nv,R:R,Rw:Rw,r:r,V:V,s:s,d:d,beta:beta,R2:R2,err:err}}
+function sim(P,M,order,keeps){
+  var ix={};M.vars.forEach(function(v,i){ix[v]=i});
+  var s=M.s,d=M.d,Rw=M.Rw,nv=M.nv,ids=[],bM=[],bF=[],stages=[],prevM=P.nM,prevF=P.nF;
+  for(var k=0;k<order.length;k++){
+    var i=ix[order[k]],target=keeps[k]*(prevM+prevF),lo=-10,hi=10,idsN=ids.concat([i]),Sn=sub(Rw,idsN);
+    for(var it=0;it<45;it++){var m=(lo+hi)/2,tot=P.nM*pAbove(bM.concat([m/s[i]]),Sn)+P.nF*pAbove(bF.concat([m]),Sn);tot>target?lo=m:hi=m}
+    var c=(lo+hi)/2;
+    var gM=(function(i,i0,b0){return function(x){var u=x/s[i];return P.nM*phi(u)/s[i]*condAbove(Rw,i,u,i0,b0)}})(i,ids.slice(),bM.slice());
+    var gF=(function(i,i0,b0){return function(x){return P.nF*phi(x)*condAbove(Rw,i,x,i0,b0)}})(i,ids.slice(),bF.slice());
+    ids=idsN;bM=bM.concat([c/s[i]]);bF=bF.concat([c]);
+    var tM=trunc(Rw,ids,bM,nv),tF=trunc(Rw,ids,bF,nv),nMk=P.nM*tM.L,nFk=P.nF*tF.L,T=nMk+nFk;
+    var zM=tM.E.map(function(e,q){return e*s[q]/d[q]}),zF=tF.E.map(function(e,q){return e/d[q]}),eM=0,eF=0;
+    for(var q=0;q<nv;q++){eM+=M.beta[q]*zM[q];eF+=M.beta[q]*zF[q]}
+    stages.push({pred:order[k],keep:keeps[k],r:M.r[i],beta:M.beta[i],V:M.V[i],c:c,inM:prevM,inF:prevF,M:nMk,F:nFk,T:T,
+      zM:zM[i],zF:zF[i],zA:(nMk*zM[i]+nFk*zF[i])/T,eM:eM,eF:eF,eA:(nMk*eM+nFk*eF)/T,gM:gM,gF:gF});
+    prevM=nMk;prevF=nFk}
+  var L=stages[stages.length-1];
+  return{stages:stages,M:L.M,F:L.F,T:L.T,pM:P.pm+P.psd*L.eM,pF:P.pm+P.psd*L.eF,pA:P.pm+P.psd*L.eA}}
+/*END*/
+function $(i){return document.getElementById(i)}
+function tok(n){return getComputedStyle(document.body).getPropertyValue(n).trim()||'#888'}
+var st={strictFirst:1,strictA:1,three:0};
+function num(id,d){var v=parseFloat($(id).value);return isFinite(v)?v:d}
+function cl(x){return Math.max(-0.95,Math.min(0.95,x))}
+function params(){
+  return{three:st.three,ps:+$('ps').value/100,pl:+$('pl').value/100,k:[+$('k1').value/100,+$('k2').value/100,+$('k3').value/100],ord:$('ord').value.split(','),
+    rA:num('rA',.5),rB:num('rB',.3),rC:num('rC',.2),vA:Math.max(.01,num('vA',1)),vB:Math.max(.01,num('vB',1)),vC:Math.max(.01,num('vC',1)),
+    rAB:cl(num('rAB',0)),rAC:cl(num('rAC',0)),rBC:cl(num('rBC',0)),
+    nM:Math.max(1,num('nM',1000)),nF:Math.max(1,num('nF',1000)),pm:num('pm',4),psd:Math.max(.0001,num('psd',1))}}
+function f0(x){return Math.round(x).toLocaleString()}
+function f2(x){return x.toFixed(2)}
+function sg(x){return (x<0?'−':'+')+Math.abs(x).toFixed(2)}
+function pct(x){return Math.round(x*100)+'%'}
+function rs(r){return (r<0?'−':'')+Math.abs(r).toFixed(2).replace(/^0\./,'.')}
+function sw(v){return '<span class="sw" style="background:var('+v+')"></span>'}
+function plot(cv,gM,gF,c){
+  var CM=tok('--male'),CF=tok('--female'),TX=tok('--muted'),BR=tok('--line-strong'),FT=tok('--font-body');
+  var cx=cv.getContext('2d'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight||220;
+  cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+  var L=8,R=W-8,T=22,Bm=H-24,xmn=-4.2,xmx=4.2,step=0.03,xs=[],yM=[],yF=[],ymx=0;
+  for(var x=xmn;x<=xmx+1e-9;x+=step){xs.push(x);var a=gM(x),b=gF(x);yM.push(a);yF.push(b);ymx=Math.max(ymx,a,b)}
+  ymx=ymx*1.06||1;
+  function X(x){return L+(x-xmn)/(xmx-xmn)*(R-L)}function Y(y){return Bm-y/ymx*(Bm-T)}
+  function curve(ys,g,col){
+    var x0=Math.max(c,xmn);cx.beginPath();cx.moveTo(X(x0),Y(0));cx.lineTo(X(x0),Y(g(x0)));
+    for(var j=0;j<xs.length;j++)if(xs[j]>x0)cx.lineTo(X(xs[j]),Y(ys[j]));
+    cx.lineTo(X(xmx),Y(0));cx.closePath();cx.globalAlpha=0.24;cx.fillStyle=col;cx.fill();cx.globalAlpha=1;
+    cx.beginPath();for(j=0;j<xs.length;j++){j===0?cx.moveTo(X(xs[j]),Y(ys[j])):cx.lineTo(X(xs[j]),Y(ys[j]))}
+    cx.strokeStyle=col;cx.lineWidth=2;cx.stroke()}
+  curve(yF,gF,CF);curve(yM,gM,CM);
+  cx.strokeStyle=BR;cx.lineWidth=1;cx.beginPath();cx.moveTo(L,Bm+.5);cx.lineTo(R,Bm+.5);cx.stroke();
+  cx.font='12px '+FT;cx.fillStyle=TX;cx.textAlign='center';
+  for(var k=-4;k<=4;k++){cx.beginPath();cx.moveTo(X(k),Bm);cx.lineTo(X(k),Bm+4);cx.stroke();cx.fillText(k,X(k),Bm+17)}
+  if(c>xmn&&c<xmx){cx.setLineDash([4,4]);cx.strokeStyle=TX;cx.beginPath();cx.moveTo(X(c),T-8);cx.lineTo(X(c),Bm);cx.stroke();cx.setLineDash([]);
+    var right=X(c)<W*0.65;cx.textAlign=right?'left':'right';cx.fillText('cutoff '+c.toFixed(2)+(right?'  → kept':''),right?X(c)+6:X(c)-6,T-6);}
+}
+function stage(k,S,last,P){
+  var Pn='Predictor '+S.pred;
+  $('hT'+k).textContent='Hurdle '+k+': keep the top '+pct(S.keep)+' on '+Pn;
+  $('hS'+k).textContent=(k===1?f0(P.nM)+' males + '+f0(P.nF)+' females':f0(S.inM+S.inF)+' survivors rescored on '+Pn)+' · corr w/ performance = '+rs(S.r)+' · male variance '+S.V.toFixed(2)+'× female';
+  $('hN'+k).textContent=k===1?'Applicants':'Survivors';
+  $('hP'+k).textContent=last?'Hired':'Pass';
+  $('hZ'+k).textContent='Mean score on '+Pn+' in standard deviation units';
+  $('hE'+k).textContent=last?'Expected performance of those hired (SD)':'Expected performance of those who pass (SD)';
+  $('t'+k).innerHTML='<tr><td>'+sw('--male')+'Males</td><td>'+f0(S.inM)+'</td><td>'+f0(S.M)+'</td><td>'+f2(S.zM)+'</td><td>'+sg(S.eM)+'</td></tr>'+
+    '<tr><td>'+sw('--female')+'Females</td><td>'+f0(S.inF)+'</td><td>'+f0(S.F)+'</td><td>'+f2(S.zF)+'</td><td>'+sg(S.eF)+'</td></tr>'+
+    '<tr class="tot"><td>All</td><td>'+f0(S.inM+S.inF)+'</td><td>'+f0(S.T)+'</td><td>'+f2(S.zA)+'</td><td>'+sg(S.eA)+'</td></tr>';
+  $('n'+k).textContent=last
+    ?'Those who pass hurdle '+k+' are hired. Mean score on '+Pn+' is the average score of those hired on that predictor, in standard deviations above the average applicant (full applicant pool, males and females combined). Expected performance of those hired is how far above the average applicant, in performance standard deviations, those hired with this system are expected to perform; it reflects '+(k===2?'both hurdles':'all '+k+' hurdles')+'.'
+    :'Mean score on '+Pn+' is the average score of the people who pass hurdle '+k+', stated as the number of standard deviations above the average applicant. The mean and standard deviation come from the full applicant pool, with males and females combined. For example, '+f2(S.zA)+' means those who pass average '+f2(S.zA)+' standard deviations above the average applicant on '+Pn+'. Expected performance of those who pass is how far above the average applicant, in performance standard deviations, everyone who passes hurdle '+k+' would be expected to perform if they were all hired.';
+  plot($('c'+k),S.gM,S.gF,S.c);
+}
+function comp(P,M,S){
+  var nv=M.nv,vM=0,vF=0;
+  for(var i=0;i<nv;i++)for(var j=0;j<nv;j++){var w=M.beta[i]*M.beta[j]*M.Rw[i][j]/(M.d[i]*M.d[j]);vM+=w*M.s[i]*M.s[j];vF+=w}
+  var sdP=Math.sqrt(Math.max(M.R2,1e-12)),sM=Math.sqrt(vM)/sdP,sF=Math.sqrt(vF)/sdP,T=S.T,lo=-10,hi=10;
+  for(var it=0;it<80;it++){var m=(lo+hi)/2;(P.nM*sf(m/sM)+P.nF*sf(m/sF)>T)?lo=m:hi=m}
+  var c=(lo+hi)/2,hM=P.nM*sf(c/sM),hF=P.nF*sf(c/sF),hA=hM+hF;
+  var zM=sM*phi(c/sM)/Math.max(sf(c/sM),1e-300),zF=sF*phi(c/sF)/Math.max(sf(c/sF),1e-300),zA=(hM*zM+hF*zF)/hA;
+  var eM=zM*sdP,eF=zF*sdP,eA=zA*sdP;
+  var names=M.vars.join(M.nv===3?', ':' and ').replace(/, (\w)$/,', and $1');
+  $('hTC').textContent='Compensatory model: hire the top '+f0(T)+' on the weighted combination';
+  $('hSC').textContent=f0(P.nM)+' males + '+f0(P.nF)+' females scored on the optimally weighted combination of Predictors '+names+' · male variance '+(vM/vF).toFixed(2)+'× female';
+  $('tC').innerHTML='<tr><td>'+sw('--male')+'Males</td><td>'+f0(P.nM)+'</td><td>'+f0(hM)+'</td><td>'+f2(zM)+'</td><td>'+sg(eM)+'</td></tr>'+
+    '<tr><td>'+sw('--female')+'Females</td><td>'+f0(P.nF)+'</td><td>'+f0(hF)+'</td><td>'+f2(zF)+'</td><td>'+sg(eF)+'</td></tr>'+
+    '<tr class="tot"><td>All</td><td>'+f0(P.nM+P.nF)+'</td><td>'+f0(hA)+'</td><td>'+f2(zA)+'</td><td>'+sg(eA)+'</td></tr>';
+  var Ls=S.stages[S.stages.length-1],nH=S.stages.length,dSD=Math.round(eA*100)/100-Math.round(Ls.eA*100)/100;
+  $('nC').textContent='Each applicant gets one score: the predictors combined with the regression weights that best predict performance. Everyone above a single cutoff is hired, so a high score on one predictor can make up for a low score on another. The cutoff is set so that the same number of people are hired as in the multiple-hurdle setup shown above ('+f0(T)+'). Mean score on the weighted combination is in standard deviations of that combination across all applicants.';
+  $('nCcmp').textContent='Compare the Expected performance of those hired column here with the same column in the Hurdle '+nH+' table above: the compensatory model hires the same number of people, but they are expected to perform '+f2(eA)+' SD above the average applicant versus '+f2(Ls.eA)+' with the multiple-hurdle setup, '+(dSD>=0?'a gain':'a loss')+' of '+Math.abs(dSD).toFixed(2)+' SD ('+f2(P.pm+P.psd*eA)+' versus '+f2(S.pA)+' on the performance scale). '+(Math.round(hM)>Math.round(S.M)?'On the other hand, because the optimal combination attaches more weight to the predictor with more GMV than does this particular multiple hurdle model, it hires ':'It hires ')+f0(hM)+' males and '+f0(hF)+' females, versus '+f0(S.M)+' and '+f0(S.F)+'.';
+  $('nC2').textContent=varNote(M,vM,vF);
+  plot($('cC'),function(x){return P.nM*phi(x/sM)/sM},function(x){return P.nF*phi(x/sF)/sF},c);
+}
+function n3(x){return x.toFixed(3).replace(/^0\./,'.')}
+function varNote(M,vM,vF){
+  var nv=M.nv,unc=true,i;for(i=0;i<nv;i++)for(var j=0;j<i;j++)if(Math.abs(M.R[i][j])>1e-9)unc=false;
+  var pooled=M.d.map(function(x){return x*x}),w2=M.beta.map(function(b){return b*b});
+  var head='The male variance of '+(vM/vF).toFixed(2)+'× female is the variance of the weighted combination among males divided by its variance among females ('+n3(vM)+' ÷ '+n3(vF)+' = '+(vM/vF).toFixed(3)+').';
+  if(!unc)return head+' Each sex\'s variance comes from the regression weights, that sex\'s variance on each predictor relative to the applicant pool, and the correlations between the predictors, so the ratio lands between the predictors\' own variance ratios ('+M.vars.map(function(v,i){return v+' '+M.V[i].toFixed(2)}).join(', ')+').';
+  var fem=M.vars.map(function(v,i){return rs(w2[i])+' × 1/'+n3t(pooled[i])}).join(' + ');
+  var mal=M.vars.map(function(v,i){return rs(w2[i])+' × '+M.V[i].toFixed(2)+'/'+n3t(pooled[i])}).join(' + ');
+  return head+' Because the predictors are uncorrelated, each sex\'s variance is the sum, over predictors, of the squared regression weight ('+M.vars.map(function(v,i){return v+' '+rs(M.beta[i])}).join(', ')+') × that sex\'s variance on the predictor ÷ the applicant-pool variance. Females: '+fem+' = '+n3(vF)+'. Males: '+mal+' = '+n3(vM)+'. The ratio is therefore a weighted average of the predictors\' own variance ratios ('+M.vars.map(function(v,i){return v+' '+M.V[i].toFixed(2)}).join(', ')+'), dominated by the predictors with the largest weights.';
+}
+function n3t(x){return x.toFixed(3).replace(/0$/,'')}
+function twoSetup(P,sF,sA){var strict=sA?'A':'B',len=sA?'B':'A';return sF?{o:[strict,len],k:[P.ps,P.pl]}:{o:[len,strict],k:[P.pl,P.ps]}}
+function draw(){
+  var P=params(),M=model(P);
+  $('two').hidden=!!P.three;$('cmpX').hidden=!!P.three;$('three').hidden=!P.three;$('predC').hidden=!P.three;$('fAC').hidden=!P.three;$('fBC').hidden=!P.three;$('P3').hidden=!P.three;
+  $('psv').textContent=pct(P.ps);$('plv').textContent=pct(P.pl);
+  for(var j=1;j<=3;j++)$('k'+j+'v').textContent=pct(P.k[j-1]);
+  var w=$('warn');w.hidden=!M.err;w.textContent=M.err;$('results').hidden=!!M.err;
+  if(M.err)return;
+  var cur,setups=[];
+  if(P.three){
+    cur={o:P.ord,k:P.k};
+    ['A,B,C','A,C,B','B,A,C','B,C,A','C,A,B','C,B,A'].forEach(function(o){setups.push({o:o.split(','),k:P.k})});
+  }else{
+    cur=twoSetup(P,st.strictFirst,st.strictA);
+    [[1,1],[1,0],[0,1],[0,0]].forEach(function(x){var u=twoSetup(P,x[0],x[1]);u.lab=(x[0]?'Strict first: ':'Lenient first: ');setups.push(u)});
+  }
+  var S=sim(P,M,cur.o,cur.k);
+  for(j=0;j<S.stages.length;j++)stage(j+1,S.stages[j],j===S.stages.length-1,P);
+  $('cmpS').textContent='Performance scale with mean '+P.pm+' and SD '+P.psd+' in the full applicant pool.'+(P.three?' Each row uses the same three cuts ('+P.k.map(pct).join(', ')+') with a different predictor at each hurdle.':'');
+  var h='';setups.forEach(function(u){
+    var same=u.o.join()===cur.o.join()&&u.k.join()===cur.k.join(),q=same?S:sim(P,M,u.o,u.k);
+    var lab=(u.lab||'')+u.o.map(function(p,i){return p+' ('+pct(u.k[i])+')'}).join(P.three?' → ':' then ');
+    h+='<tr'+(same?' class="cur"':'')+'><td>'+lab+'</td><td>'+f2(q.pM)+' ('+f0(q.M)+')</td><td>'+f2(q.pF)+' ('+f0(q.F)+')</td><td><b>'+f2(q.pA)+'</b> ('+f0(q.T)+')</td></tr>'});
+  $('cmpB').innerHTML=h;
+  comp(P,M,S);
+}
+var pending=0;function schedule(){if(!pending)pending=requestAnimationFrame(function(){pending=0;draw()})}
+function seg(a,b,key){
+  function set(v){st[key]=v;$(a).setAttribute('aria-pressed',v?'true':'false');$(b).setAttribute('aria-pressed',v?'false':'true');schedule()}
+  $(a).addEventListener('click',function(){set(1)});$(b).addEventListener('click',function(){set(0)})}
+seg('seqS','seqL','strictFirst');seg('stA','stB','strictA');seg('h3b','h2b','three');
+function resetAll(){
+  document.querySelectorAll('details.opt').forEach(function(d){d.open=false});
+  document.querySelectorAll('input').forEach(function(el){el.value=el.defaultValue});
+  document.querySelectorAll('select').forEach(function(el){for(var i=0;i<el.options.length;i++)el.options[i].selected=el.options[i].defaultSelected});
+  [['seqS','seqL','strictFirst',1],['stA','stB','strictA',1],['h3b','h2b','three',0]].forEach(function(x){st[x[2]]=x[3];$(x[0]).setAttribute('aria-pressed',x[3]?'true':'false');$(x[1]).setAttribute('aria-pressed',x[3]?'false':'true')});
+  draw()}
+$('reset').addEventListener('click',resetAll);
+['ps','pl','k1','k2','k3','ord','rA','rB','rC','vA','vB','vC','rAB','rAC','rBC','nM','nF','pm','psd'].forEach(function(i){$(i).addEventListener('input',schedule);$(i).addEventListener('change',schedule)});
+window.addEventListener('resize',schedule);
+if(window.matchMedia){var mq=window.matchMedia('(prefers-color-scheme: dark)');mq.addEventListener&&mq.addEventListener('change',schedule)}
+new MutationObserver(schedule).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+resetAll();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(schedule);
+})();
+</script>
+
+</body></html>
