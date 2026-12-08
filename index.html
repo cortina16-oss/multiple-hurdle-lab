@@ -26,6 +26,8 @@ body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-siz
 h1{font-family:var(--font-display);font-weight:700;font-size:clamp(26px,4.4vw,34px);line-height:1.15;margin:0;text-wrap:balance}
 h2{font-family:var(--font-display);font-weight:600;font-size:20px;margin:0;text-wrap:balance}
 .lede{color:var(--muted);max-width:65ch;margin:6px 0 0}
+.ref{color:var(--muted);max-width:80ch;margin:4px 0 0;font-size:13px;padding-left:2em;text-indent:-2em;overflow-wrap:anywhere}
+.ref a{color:inherit}
 .eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);font-weight:600}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px 20px}
@@ -86,6 +88,8 @@ tr.cur td{background:var(--accent-soft)}
     <h1>Multiple-Hurdle Selection Simulator</h1>
     <p class="lede">Two groups with equal means but unequal variance pass through two or three hurdles, each on a different predictor. See how many from each group survive and the expected job performance of those hired.</p>
     <p class="lede">You decide whether the first hurdle is the strict one or the lenient one, what percentage of candidates survive each hurdle, how strongly each predicts performance (based either on your own data or on published research involving similar sorts of jobs), amount of GMV, and number of applicants from each group.</p>
+    <p class="lede">The simulator is based on Cortina et al. (2026):</p>
+    <p class="ref">Cortina, J. M., Kadolkar, I., Volk, S., &amp; Thöni, C. (2026). The man of the (second) moment: How greater male variability affects the gender composition and productivity of the workforce. <i>Journal of Applied Psychology</i>. Advance online publication. <a href="https://doi.org/10.1037/apl0001409" target="_blank" rel="noopener">https://doi.org/10.1037/apl0001409</a></p>
   </header>
 
   <section class="panel" aria-labelledby="setH">
